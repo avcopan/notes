@@ -1,0 +1,10 @@
+{
+  // Live Typst preview at http://127.0.0.1:23635 (open this folder, not a single note's).
+  "lsp": {
+    "tinymist": {
+      "initialization_options": {
+        "preview": { "background": { "enabled": true } }
+      }
+    }
+  }
+}
