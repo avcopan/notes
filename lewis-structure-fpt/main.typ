@@ -9,12 +9,15 @@
 == Part I: Tree Decompositions
 // ============================================================================
 
-_Goal:_ define treewidth, show that a graph of small treewidth has small separators, and construct tree decompositions by eliminating vertices.
+_Goal:_ define treewidth, show that a graph of small treewidth has small separators, construct tree decompositions by eliminating vertices, and put them in a normal form for dynamic programming.
 
 // Source: Sebastian Wild, Advanced Algorithms (Winter 2026-27), 6-8 "Tree Decompositions and Separators".
 // https://youtu.be/8O9WGVBn5eI (separation lemma from 17:17)
 // and 6-9 "Treewidth Properties", https://youtu.be/A9MD4C6_IcQ (elimination orderings from 3:41)
+// and 6-10 "DP over Tree Decompositions", https://youtu.be/Z6Q2vyGjsR4 (nice tree decompositions from 8:27)
+// Definition of nice: Cygan et al., Parameterized Algorithms (2015), section 7.2, p. 161.
 This part follows Wild's lectures #link("https://youtu.be/8O9WGVBn5eI")["Tree Decompositions and Separators"] (Definition 6.3 and Lemma 6.4) and #link("https://youtu.be/A9MD4C6_IcQ")["Treewidth Properties"] (Theorem 6.5).
+Nice tree decompositions are from #link("https://youtu.be/Z6Q2vyGjsR4")["DP over Tree Decompositions"] and Cygan et al., #link("https://doi.org/10.1007/978-3-319-21275-3")[_Parameterized Algorithms_], §7.2.
 
 #definition(
   [
@@ -173,3 +176,77 @@ This part follows Wild's lectures #link("https://youtu.be/8O9WGVBn5eI")["Tree De
     Neither always finds an optimal ordering.
   ],
 ) <rem:elimination-heuristics>
+
+#definition(
+  [
+    A tree decomposition is _nice_ if $T$ is rooted, the root and all leaves have empty bags, and every node $t$ that is not a leaf is one of
+    - an _introduce_ node: one child $t'$, with $B_t = B_(t') union {v}$ for some $v in.not B_(t')$,
+    - a _forget_ node: one child $t'$, with $B_t = B_(t') without {v}$ for some $v in B_(t')$,
+    - a _join_ node: two children $t_1$ and $t_2$, with $B_t = B_(t_1) = B_(t_2)$.
+  ],
+  title: "Nice Tree Decomposition",
+) <def:nice-tree-decomposition>
+
+So bags change by one vertex at a time, and branches meet only at identical bags, as in @fig:nice.
+
+#figure(
+  box(width: 436pt, height: 88pt, {
+    set align(top + left)
+    let small-bag(x, y, name, label) = {
+      place(dx: x - 14pt, dy: y - 9pt, rect(
+        width: 28pt, height: 18pt, radius: 4pt, fill: luma(235), stroke: 0.8pt, inset: 0pt,
+        align(center + horizon, name),
+      ))
+      place(dx: x - 18pt, dy: y - 20pt, box(width: 36pt, align(center, text(size: 7pt, label))))
+    }
+    let col(i) = 14pt + 37pt * i
+    let (y1, y2, y3) = (22pt, 48pt, 74pt)
+    let upper = (
+      ($emptyset$, [leaf]), ($a$, $+a$), ($a b$, $+b$), ($a b d$, $+d$), ($b d$, $-a$), ($b d e$, $+e$),
+    )
+    let lower = (
+      ($emptyset$, [leaf]), ($f$, $+f$), ($e f$, $+e$), ($c e f$, $+c$), ($c e$, $-f$), ($b c e$, $+b$), ($b e$, $-c$), ($b d e$, $+d$),
+    )
+    let top = (($b d e$, [join]), ($b e$, $-d$), ($b$, $-e$), ($emptyset$, $-b$))
+    // Edges first, so that the bags cover their ends
+    edge((col(2), y1), (col(7), y1))
+    edge((col(0), y3), (col(7), y3))
+    edge((col(7), y1), (col(8), y2))
+    edge((col(7), y3), (col(8), y2))
+    edge((col(8), y2), (col(11), y2))
+    for (i, (name, label)) in upper.enumerate() { small-bag(col(i + 2), y1, name, label) }
+    for (i, (name, label)) in lower.enumerate() { small-bag(col(i), y3, name, label) }
+    for (i, (name, label)) in top.enumerate() { small-bag(col(i + 8), y2, name, label) }
+  }),
+  caption: [
+    A nice version of the tree decomposition in @fig:separation, rooted at bag 2, with the leaves on the left and the root on the right.
+    Each label gives the vertex introduced ($+$) or forgotten ($-$).
+    The width is still 2.
+  ],
+) <fig:nice>
+
+#lemma(
+  [
+    Every tree decomposition can be made nice without increasing its width.
+  ],
+  title: "Nice Tree Decompositions Exist",
+  proof: [
+    Root $T$ at any node.
+    If a node $t$ has $d >= 2$ children, replace it by a binary tree of join nodes, all with bag $B_t$, whose $d$ leaves each take one of the children.
+    Now consider a node $t$ with a single child $t'$.
+    If $B_t = B_(t')$, merge the two.
+    Otherwise, insert a path between them that first forgets the vertices of $B_(t') without B_t$, one at a time, and then introduces those of $B_t without B_(t')$.
+    Finally, add a path of introduce nodes from an empty bag below each leaf, and a path of forget nodes to an empty bag above the root.
+    Every new bag is a subset of an old one, so the width does not increase and (T1) and (T2) still hold.
+    (T3) holds because each vertex is kept along the whole path between two bags that contain it.
+  ],
+  proof-style: "inline",
+) <lem:nice>
+
+#remark(
+  [
+    By (T3), each vertex $v$ is forgotten exactly once, and every bag containing $v$ is below that node.
+    By (T2), so is every edge at $v$.
+    Forgetting $v$ is therefore the moment when everything about $v$ is settled, and a dynamic program can optimize over it.
+  ],
+) <rem:forget-once>
