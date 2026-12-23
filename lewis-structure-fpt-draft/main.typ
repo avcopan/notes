@@ -251,11 +251,84 @@ By adding intermediate bags, we can make every step a trivial one.
   title: "Nice Tree Decomposition",
 ) <def:nice>
 
-To get one, replace each edge of $T$ by a path that first forgets the atoms that leave, then introduces those that arrive; split a node with several children into joins of identical bags; and extend the root and leaves to empty bags.
+The names describe what happens as we walk _inward_, from the leaves to the root, which is the direction of the calculation.
+Walking _outward_ from the root, everything is reversed: an atom enters the bags where it is "forgotten", leaves them where it is "introduced", and the tree branches at a "join".
+
+Computer scientists draw their trees upside down, with the root at the top and the leaves at the bottom (@fig:upside-down).
+We follow them, so _below_ $t$ always means further out, _toward the leaves_, and the children of $t$ are the nodes just below it.
+
+#figure(
+  box(width: 400pt, height: 176pt, {
+    set align(top + left)
+    let rows = (
+      (nothing, nothing, [forget $x$]),
+      ($x$, $x$, [join]),
+      ($x$, $x$, [forget $u$, $w$]),
+      ($x u$, $x w$, [introduce $x$]),
+      ($u$, $w$, [introduce $u$, $w$]),
+      (nothing, nothing, [leaves]),
+    )
+    let arrow(x, from, to) = {
+      let s = if to > from { -1 } else { 1 }
+      edge((x, from), (x, to), stroke: 0.8pt)
+      edge((x - 3pt, to + s * 5pt), (x, to), stroke: 0.8pt)
+      edge((x + 3pt, to + s * 5pt), (x, to), stroke: 0.8pt)
+    }
+    let tree(x, y) = {
+      let d = 30pt
+      edge((x, y(0)), (x, y(1)))
+      for s in (-1, 1) {
+        edge((x, y(1)), (x + s * d, y(2)))
+        edge((x + s * d, y(2)), (x + s * d, y(5)))
+      }
+      for (i, (l, r, _)) in rows.enumerate() {
+        if i < 2 { bag(x, y(i), l, w: 32pt) } else {
+          bag(x - d, y(i), l, w: 32pt)
+          bag(x + d, y(i), r, w: 32pt)
+        }
+      }
+    }
+    let up(i) = 140pt - 26pt * i
+    let down(i) = 10pt + 26pt * i
+    let note(x, y, body, w: 80pt) = place(dx: x, dy: y - 5pt, box(width: w, text(size: 8pt, body)))
+    tree(80pt, up)
+    note(100pt, up(0), [root])
+    arrow(18pt, up(5), up(0))
+    tree(270pt, down)
+    note(290pt, down(0), [root: forget $x$])
+    note(290pt, down(1), [$t$: join])
+    for i in range(2, 6) { note(322pt, down(i), rows.at(i).at(2)) }
+    arrow(208pt, down(5), down(0))
+    place(dx: 20pt, dy: 162pt, box(width: 120pt, align(center)[as trees grow]))
+    place(dx: 200pt, dy: 162pt, box(width: 140pt, align(center)[as we draw them]))
+  }),
+  caption: [
+    The same nice tree decomposition drawn both ways, for a chain of three atoms $u$--$x$--$w$.
+    The arrows show the direction of the calculation, from the leaves to the root.
+    At $t$, the atoms $u$ and $w$ have been forgotten, one in each branch; only $x$ is shared.
+  ],
+) <fig:upside-down>
+
+To get a nice decomposition, replace each edge of $T$ by a path that first forgets the atoms that leave, then introduces those that arrive; split a node with several children into joins of identical bags; and extend the root and leaves to empty bags.
 No bag gets larger than the ones we had.
 
-By (T3), each atom is forgotten exactly once.
-_That is the moment to score it._
+#proposition(
+  [
+    Each atom is forgotten exactly once.
+  ],
+  title: "Forgotten Once",
+  proof: [
+    Walk outward from the root: we must show that each atom $v$ enters exactly once.
+    The root bag is empty and some bag contains $v$ (T1), so $v$ enters at least once.
+    Suppose it enters at two nodes, $c$ and $d$, named so that $d$ is not below $c$.
+    The only way from $c$ to $d$ starts with the parent of $c$, whose bag does not contain $v$, since $v$ enters at $c$.
+    So the nodes whose bags contain $v$ are not connected, which contradicts (T3).
+  ],
+) <prop:forgotten-once>
+
+An atom can be introduced many times, though: once at the outer end of each branch that contains it.
+
+The moment an atom is forgotten is the moment to score it.
 The next two lemmas say that this is safe.
 
 === The Two Lemmas
@@ -296,7 +369,6 @@ For a node $t$, let $A_t$ be the atoms _forgotten_ at or below $t$: those in som
   [
     If $u in A_t$, then every neighbour of $u$ is in $A_t union B_t$.
   ],
-  title: "A Forgotten Atom Has No Surprises",
   proof: [
     Some bag below $t$ contains $u$, but $B_t$ doesn't.
     The nodes whose bags contain $u$ are connected (T3), and a path from below $t$ to anywhere else goes through $t$, so _all_ of them are below $t$.
@@ -313,11 +385,10 @@ For a node $t$, let $A_t$ be the atoms _forgotten_ at or below $t$: those in som
   ],
   title: "The Sides of a Join Are Independent",
   proof: [
-    An atom in both $A_c$ and $A_d$ would be in bags below $c$ and below $d$.
-    By (T3) it would be in every bag on the path between them, including $B_c$, which contradicts $u in A_c$.
-    Now suppose $u in A_c$ and $w in A_d$ are neighbours.
-    By @lem:forgotten, $w in A_c union B_c$.
-    But $w in.not A_c$, as just shown, and $w in.not B_d = B_c$, since $w$ is forgotten at $d$. Contradiction.
+    $A_c$ and $A_d$ contain the atoms forgotten in each branch.
+    Each atom is forgotten only once (@prop:forgotten-once), so the two sets have no atom in common.
+    An atom forgotten in one branch is only in bags of that branch, so no bag contains both an atom of $A_c$ and an atom of $A_d$.
+    By (T2), no bond connects them.
   ],
 ) <lem:join>
 
